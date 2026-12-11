@@ -1,0 +1,54 @@
+# kenta-skills
+
+Skills for AI agents (Claude Code), each one a folder with a `SKILL.md` the agent reads when the task fits.
+Built for real work, checked with data, and written to say «not enough signal» instead of inventing a rule.
+
+> **Español:** skills para agentes de IA (Claude Code). Cada carpeta de `skills/` es una skill con su
+> `SKILL.md`. Los informes que generan están en español.
+
+## Skills
+
+| Skill | What it does | Needs |
+|---|---|---|
+| [`frecuencia-horas`](skills/frecuencia-horas/SKILL.md) | How often and at what hours an Instagram account posts, and how each reel performs by hour, order in the day, gap since the previous reel, weekday and content type | Claude in Chrome, Python 3.8+ |
+
+## Install
+
+Copy a skill folder into one of the places Claude Code looks for skills:
+
+```bash
+# for every project
+cp -r skills/frecuencia-horas ~/.claude/skills/
+# or for one project
+cp -r skills/frecuencia-horas <your-project>/.claude/skills/
+```
+
+Then ask in plain words («¿a qué hora publica @cuenta?», «does posting twice a day work?»): the skill's
+description tells Claude when to use it.
+
+## Layout
+
+```
+skills/<name>/
+  SKILL.md        instructions and method (read by the agent)
+  *.py, *.js      helper scripts the skill runs
+  test_*.py       tests (python3 -m unittest discover -s skills/<name> -b)
+  ejemplo.*       synthetic sample data
+```
+
+## Contributing / developing
+
+- Every skill keeps its scripts tested and its examples synthetic: no real account data in this repo.
+- A pre-commit hook blocks private names listed in a local, git-ignored `.private-patterns` file
+  (one case-insensitive string per line). Enable it once per clone:
+
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+
+  Without `.private-patterns` the hook refuses to commit. Run `scripts/check-private.sh --all` to scan every
+  tracked file.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
