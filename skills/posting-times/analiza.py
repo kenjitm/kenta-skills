@@ -5,9 +5,10 @@ Entrada: CSV con columnas code, posted ("YYYY-MM-DD HH:MM", hora local), views, 
 likes, comments, saves, shares, follows, caption, tipo. Lo produce recoger.js; las columnas que solo
 ve el dueño de la cuenta (saves, follows…) se añaden a mano desde Insights.
 
-Cada reel se compara con la mediana de los reels publicados ±--ventana días alrededor (sin contarse
-a sí mismo, y solo con vecinos que tengan la métrica y al menos --min-edad días): «rel» 1,0 = normal para su momento; 0,8 = un 20 % peor. Así el crecimiento de la
-cuenta no se confunde con el efecto de la hora o del orden.
+Cada reel se compara con la mediana de los reels publicados en la ventana de --ventana días a cada
+lado (sin contarse a sí mismo, y solo con vecinos que tengan la métrica y al menos --min-edad días):
+«rel» 1,0 = normal para su momento; 0,8 = un 20 % peor. Así el crecimiento de la cuenta no se
+confunde con el efecto de la hora o del orden.
 
 Uso:
   python3 analiza.py datos.csv [--metrica views|likes|comments|saves|likes/views…]
