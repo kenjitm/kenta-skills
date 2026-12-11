@@ -1,0 +1,44 @@
+#!/bin/sh
+# claude-noche — start an unattended Claude Code session for the decision-timeout skill.
+#
+#   claude-noche              unattended work, local commits NOT allowed
+#   claude-noche --commits    unattended work, local commits allowed (never on staging/dev/main)
+#   claude-noche test         3-minute dry run of the protocol
+#   claude-noche --dry-run …  print the command instead of running it
+#
+# The session starts with Remote Control on, permission prompts off (a prompt at 2 am would
+# stop the night), the night guard and deny rules from ~/.claude/decision-timeout, and
+# /decision-timeout as its first message. Run it from inside the repository.
+set -eu
+
+dt="$HOME/.claude/decision-timeout"
+settings="$dt/night-settings.json"
+mode=""
+dry=""
+
+for arg in "$@"; do
+  case "$arg" in
+    --commits) settings="$dt/night-settings-commits.json" ;;
+    test) mode="test" ;;
+    --dry-run) dry="yes" ;;
+    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "claude-noche: unknown argument '$arg' (see claude-noche --help)" >&2; exit 2 ;;
+  esac
+done
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "claude-noche: run it from inside a git repository" >&2; exit 2; }
+[ -f "$settings" ] || { echo "claude-noche: missing $settings" >&2; exit 2; }
+[ -f "$dt/night-guard.py" ] || { echo "claude-noche: missing $dt/night-guard.py" >&2; exit 2; }
+
+name="$(basename "$top") noche $(date +%H%M)"
+prompt="/decision-timeout${mode:+ $mode}"
+
+if [ -n "$dry" ]; then
+  printf 'cd %s\nclaude --remote-control "%s" --permission-mode bypassPermissions --settings "%s" "%s"\n' \
+    "$top" "$name" "$settings" "$prompt"
+  exit 0
+fi
+
+cd "$top"
+exec claude --remote-control "$name" --permission-mode bypassPermissions --settings "$settings" "$prompt"

@@ -12,6 +12,7 @@ Built for real work, checked with data, and written to say «not enough signal»
 |---|---|---|
 | [`posting-times`](skills/posting-times/SKILL.md) | How often and at what hours an Instagram account posts, and how each reel performs by hour, order in the day, gap since the previous reel, weekday and content type | Claude in Chrome, Python 3.8+ |
 | [`migration-safety`](skills/migration-safety/SKILL.md) | Six checks that make a database migration work on every database it will run on (clean databases, other branches, production), and how to prove it on a clean database | Any migration tool; instructions only |
+| [`decision-timeout`](skills/decision-timeout/SKILL.md) | Lets an agent work unattended overnight: it asks in the session, notifies your phone after 10 minutes, then has an independent reviewer check the option; irreversible actions wait for you, enforced by a command guard (git, databases, email, HTTP writes, protected files) and deny rules. Local per-project extensions add checks of their own | Claude Code CLI with Remote Control, macOS, Python 3.9+ at `/usr/bin/python3`, git |
 
 ## Install
 
@@ -26,6 +27,11 @@ cp -r skills/posting-times <your-project>/.claude/skills/
 
 Then ask in plain words («¿a qué hora publica @cuenta?», «does posting twice a day work?»): the skill's
 description tells Claude when to use it.
+
+`decision-timeout` has runtime pieces outside the skill folder (a hook, settings, a launcher), so it installs with its
+own script instead, run from a normal session: `skills/decision-timeout/install.sh --dry-run`, then without
+`--dry-run` (and `--statusline` to route the status line through its usage wrapper). See its `SKILL.md`, «Install,
+update and revert».
 
 ## Layout
 
@@ -55,6 +61,9 @@ skills/<name>/
 
 - `posting-times` reads only what the Instagram web already shows to the person using it, at a human pace
   (about one page per second), for their own analysis. It never likes, follows, comments or logs in.
+- `decision-timeout`'s guard catches an agent's mistakes; it is not a sandbox. Code that other interpreters run and
+  programs the agent writes are out of its reach: read «Outside the guard's reach» in its `SKILL.md` before leaving
+  an agent alone with anything you cannot undo.
 - You are responsible for following [Instagram's Terms of Use](https://help.instagram.com/581066165581870)
   and the privacy rules that apply to you. Do not use these skills to collect personal data at scale or to
   republish other people's content.

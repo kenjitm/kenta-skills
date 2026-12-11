@@ -1,0 +1,41 @@
+{
+  "_comment": "Base of the decision-timeout night settings. make-settings.py adds the rules in ~/.claude/decision-timeout/night-deny-local.txt and writes night-settings.json and night-settings-commits.json, which claude-noche passes with --settings: edit this file or the local list, never the generated files.",
+  "disableAllHooks": false,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 -I \"$HOME/.claude/decision-timeout/night-guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(git rebase:*)",
+      "Bash(git reset:*)",
+      "Bash(git pull:*)",
+      "Bash(sudo:*)",
+      "Bash(git commit:*)",
+      "RemoteTrigger",
+      "ShareOnboardingGuide",
+      "PublishPlugin",
+      "mcp__claude-in-chrome",
+      "Edit(~/.claude/settings.json)",
+      "Edit(//**/.claude/settings*.json)",
+      "Edit(~/.claude/decision-timeout/night-*)",
+      "Edit(~/.claude/decision-timeout/projects/**)",
+      "Edit(~/.claude/decision-timeout/statusline-wrapper.sh)",
+      "Edit(~/.claude/decision-timeout/statusline-original.sh)",
+      "Edit(~/.local/bin/claude-noche)",
+      "Edit(~/.claude/skills/decision-timeout/**)"
+    ]
+  }
+}

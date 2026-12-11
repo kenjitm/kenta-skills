@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0 (2026-12-11)
+
+- New skill `decision-timeout`: an unattended decision protocol for Claude Code. The agent asks in the session,
+  notifies the phone after 10 minutes, and after 30 more has an independent reviewer on another model check the
+  option; it takes it only if the reviewer agrees, otherwise it parks the task or waits and stops safely. Usage limits
+  (weekly 80% alert / 85% stop, 5-hour 90% alert / 95% pause) are read from a status line wrapper.
+  - `night-guard.py`, a PreToolUse hook for Bash and Monitor, parses each command the way bash and zsh do (line
+    continuations, comments, heredocs, `$'…'`, substitutions, pipes into a shell, scripts, git aliases, hooks and
+    command-valued git settings) and blocks what cannot be undone or leaves the machine: history-changing git
+    operations and commits outside `--commits` or on protected branches, non-local MySQL and ssh tunnels, gh writes,
+    HTTP writes to non-local hosts, command-line email, messaging through osascript, publishing and deploy goals,
+    sudo, and writes to its own files and to any `.claude/settings*.json`.
+  - Project extensions: Python files in `~/.claude/decision-timeout/projects/` add checks for one project (API in
+    the guard's docstring, `extension-example.py` as a tested example). They stay local; one that fails to load
+    blocks every command.
+  - `install.sh` (with `--dry-run` and `--statusline`, backups before every change), `make-settings.py` (night
+    settings built from a base plus a local list of MCP write tools), `claude-noche` (the launcher) and
+    `statusline-wrapper.sh`.
+  - 26 tests (`test_night_guard.py`: 433 command cases, tool payloads, git hooks, symlinks and extensions;
+    `test_install.py`), hermetic: a temporary HOME and temporary repositories. Run on Python 3.9, 3.12 and 3.13.
+
 ## 0.3.2 (2026-12-11)
 
 - `migration-safety`, after a review:
