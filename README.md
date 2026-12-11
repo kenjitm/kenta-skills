@@ -49,6 +49,18 @@ skills/<name>/
   Without `.private-patterns` the hook refuses to commit. Run `scripts/check-private.sh --all` to scan every
   tracked file.
 
+## Responsible use
+
+- `frecuencia-horas` reads only what the Instagram web already shows to the person using it, at a human pace
+  (about one page per second), for their own analysis. It never likes, follows, comments or logs in.
+- You are responsible for following [Instagram's Terms of Use](https://help.instagram.com/581066165581870)
+  and the privacy rules that apply to you. Do not use these skills to collect personal data at scale or to
+  republish other people's content.
+
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). The license covers the code and docs in this repository; it gives no rights over
+the data of any platform the skills read.
+
+Independent project: not affiliated with or endorsed by Instagram, Meta or Anthropic. Product names are used
+only to say what the skills work with.

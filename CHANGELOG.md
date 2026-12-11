@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-11)
+
+- README: responsible-use notes (Instagram Terms of Use), license scope and a non-affiliation line.
+
 ## 0.1.0 (2026-12-11)
 
 - `frecuencia-horas`: first skill. Collector for the Instagram web reels grid (`recoger.js`, with a decoding
