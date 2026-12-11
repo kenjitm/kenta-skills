@@ -9,9 +9,9 @@ Answers «when and how often should I post, and does it depend on the kind of vi
 numbers instead of rules of thumb. Reports are written in Spanish.
 
 **Example finding (a large account, 132 reels in 6 weeks, ~3 a day):** its 2nd and 3rd reels of the day did
-as well as or better than the 1st (rel 1.07 and 1.08 vs 0.84); a viral reel did not hurt the next one (1.06);
+as well as or better than the 1st (rel 1.07 and 1.08 vs 0.83); a viral reel did not hurt the next one (1.06);
 finals of multi-part stories did worst in almost every hour band (0.71 overall); new stories did best in the
-afternoon (13–16 h: 1.72, n=11).
+afternoon (13–16 h: 1.58, n=11).
 
 ## Requirements
 
@@ -28,9 +28,11 @@ afternoon (13–16 h: 1.72, n=11).
   (innermost spans only, so two metrics with the same value are not merged). Numbers are read in the
   English («23.6K», «1.5M») and Spanish («23,6 mil», «1,2 M») web formats.
 - **Each reel is compared with its neighbours in time, not with the account average:**
-  rel = metric ÷ median of the reels posted ±3.5 days around it (at least 4 of them). A growing account
+  rel = metric ÷ median of the reels posted ±3.5 days around it (at least 4 of them, each with the metric and
+  at least 2 days old). A growing account
   would otherwise make every recent hour look «better». 1.00 = normal for its week; p25–p75 shows the spread.
-- **Reels younger than 2 days are left out** of the comparisons: they are still collecting views.
+- **Reels younger than 2 days are left out** of the comparisons, both as reels to rate and as neighbours of
+  others: they are still collecting views and would drag the reference down.
 - **Content type** is tagged from the start of each reel's text (meta `og:title` of its page) with regex
   rules, or written by hand in a `tipo` column.
 
@@ -58,10 +60,12 @@ afternoon (13–16 h: 1.72, n=11).
    `tutorial`, `especial`.
 3. **Own account: add the numbers that matter more than views.** Saves, shares and follows are only in
    Insights (web `/insights/media/<media id>/` or the app); add them as `saves`, `shares`, `follows` columns
-   and analyse with `--metrica saves` too.
-4. **Analyse:**
+   and analyse with `--metrica saves` too. Filling them for only some reels is fine: the rest still count for
+   order in the day and hours since the previous reel, and the report says how many lack the metric.
+4. **Analyse.** `<skill-dir>` is the folder that holds this SKILL.md (e.g. `~/.claude/skills/posting-times`
+   once installed, `skills/posting-times` inside the kenta-skills repo):
    ```
-   python3 skills/posting-times/analiza.py <data-dir>/<account>-<date>.csv \
+   python3 <skill-dir>/analiza.py <data-dir>/<account>-<date>.csv \
      [--tipos <data-dir>/<account>-tipos.json] --hoy <date> --out <data-dir>/<account>-<date>.md
    ```
    - `--metrica`: a column (`views` by default, `likes`, `comments`, `saves`…) or a ratio `a/b`
@@ -70,8 +74,8 @@ afternoon (13–16 h: 1.72, n=11).
      same result); `--min-edad 2` (days); `--ventana 3.5` (days each side).
    - `--out` is always written: with too few reels it says «No hay señal suficiente»; if no row has the
      metric at all (e.g. a `saves` column never filled), it holds that error and the script exits 1.
-   - Try it on [`ejemplo.csv`](ejemplo.csv) (synthetic data).
-   - Tests: `python3 -m unittest discover -s skills/posting-times -b`.
+   - Try it on [`ejemplo.csv`](ejemplo.csv) (synthetic data): `python3 <skill-dir>/analiza.py <skill-dir>/ejemplo.csv`.
+   - Tests: `python3 -m unittest discover -s <skill-dir> -b`.
 5. **Report to the user, in their language:** posts per day and the usual hours; then order in the day, gap
    since the previous reel, hour band, weekday and type, each against 1.00; then «Tipo × franja» to say which
    type does best at which hour. End with what to do on THEIR account and what the data cannot say.
