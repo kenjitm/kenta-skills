@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1 (2026-12-11)
+
+- `posting-times`: two biases fixed in `analiza.py` (the code change shipped inside the 0.2.0 rename commit; this
+  entry records it). Reels without the chosen metric (e.g. `saves` filled in for only some reels) now still count
+  for order in the day, reels that day and hours since the previous reel, and the report says how many lack it.
+  Reels younger than `--min-edad` no longer serve as neighbours, so they no longer drag the reference median down.
+  Reports on partly filled columns or recent data can differ from 0.2.0. Four new regression tests (16 in all).
+- `posting-times`: SKILL.md commands now use `<skill-dir>`, so they work after the install in the README.
+- `scripts/check-private.sh` no longer passes silently: a `.private-patterns` with only comments or blank lines
+  blocks the commit, a grep error blocks, patterns are trimmed (spaces, Windows line ends) and non-ASCII file
+  names are matched. New `scripts/test-check-private.sh` covers every way it could fail open.
+
 ## 0.3.0 (2026-12-11)
 
 - `migration-safety`: six checks that make a database migration safe on every database it runs on (assumed row,

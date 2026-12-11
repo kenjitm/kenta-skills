@@ -5,8 +5,8 @@ Entrada: CSV con columnas code, posted ("YYYY-MM-DD HH:MM", hora local), views, 
 likes, comments, saves, shares, follows, caption, tipo. Lo produce recoger.js; las columnas que solo
 ve el dueño de la cuenta (saves, follows…) se añaden a mano desde Insights.
 
-Cada reel se compara con la mediana de los reels publicados ±VENTANA días alrededor (sin contarse
-a sí mismo): «rel» 1,0 = normal para su momento; 0,8 = un 20 % peor. Así el crecimiento de la
+Cada reel se compara con la mediana de los reels publicados ±--ventana días alrededor (sin contarse
+a sí mismo, y solo con vecinos que tengan la métrica y al menos --min-edad días): «rel» 1,0 = normal para su momento; 0,8 = un 20 % peor. Así el crecimiento de la
 cuenta no se confunde con el efecto de la hora o del orden.
 
 Uso:
@@ -16,7 +16,7 @@ Uso:
 --metrica acepta una columna o un cociente «a/b» (p. ej. comments/views: comentarios por vista).
 tipos.json: {"final": "(?i)\\bfinal\\b", ...}; la primera regla que case con el texto del reel
 gana; sin regla → «otro». Si el CSV ya trae «tipo», se respeta.
-Tests: python3 -m unittest discover -s skills/posting-times -b
+Tests: python3 -m unittest discover -s <carpeta de la skill> -b
 """
 import argparse
 import csv

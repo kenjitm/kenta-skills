@@ -13,13 +13,24 @@ if [ ! -s "$pat" ]; then
   exit 1
 fi
 list=$(mktemp); trap 'rm -f "$list"' EXIT
-grep -v '^[[:space:]]*#' "$pat" | sed '/^[[:space:]]*$/d' > "$list"
+# Drop comments, CRs and surrounding spaces («nombre \r» would never match «nombre»), then blank lines.
+{ grep -v '^[[:space:]]*#' "$pat" || true; } | tr -d '\r' \
+  | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' > "$list"
+# Check the filtered list, not the raw file: comments and blank lines alone would let every commit through.
+if [ ! -s "$list" ]; then
+  echo "check-private: $pat no tiene ningún patrón activo (solo comentarios o líneas en blanco); sin él no se hace commit." >&2
+  exit 1
+fi
 found=0
 check() { # $1 = label, stdin = content
-  local hits
-  if hits=$(grep -n -i -F -f "$list" 2>/dev/null); then
+  local hits rc=0
+  hits=$(grep -n -i -F -f "$list") || rc=$?
+  if [ "$rc" = 0 ]; then
     echo "check-private: texto privado en $1:" >&2
     echo "$hits" | sed 's/^/  /' | cut -c1-160 >&2
+    found=1
+  elif [ "$rc" != 1 ]; then # 1 = no match; anything else is an error and must block, not pass
+    echo "check-private: grep falló ($rc) al revisar $1" >&2
     found=1
   fi
 }
@@ -33,7 +44,8 @@ case "${1:-}" in
   *)
     # process substitution, not a pipe: a pipe would run check in a subshell and lose found=1
     while IFS= read -r -d '' f; do check "$f" < <(git show ":$f"); done < <(git diff --cached --name-only -z --diff-filter=ACMR)
-    check "los nombres de archivo" < <(git diff --cached --name-only)
+    # quotePath=false: otherwise «ñ» or accents come out as octal escapes and never match
+    check "los nombres de archivo" < <(git -c core.quotePath=false diff --cached --name-only)
     ;;
 esac
 if [ "$found" = 1 ]; then echo "check-private: commit bloqueado." >&2; exit 1; fi

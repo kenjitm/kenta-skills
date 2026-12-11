@@ -69,6 +69,35 @@ class Annotate(unittest.TestCase):
         self.assertIs(rows[0]["siguiente"], rows[1])
         self.assertIsNone(rows[-1]["siguiente"])
 
+    def test_filas_sin_metrica_cuentan_para_orden_n_dia_y_gap(self):
+        # saves solo en el 1.º y el 3.º: el 3.º sigue siendo el 3.º del día, a 3,5 h del anterior
+        rows = a.prepare([fila("2026-12-01 08:00", 1, saves="5"), fila("2026-12-01 11:30", 1),
+                          fila("2026-12-01 15:00", 1, saves="7")], "saves", {})
+        a.annotate(rows, 3.5, 0, HOY)
+        self.assertEqual([r["orden"] for r in rows], [1, 2, 3])
+        self.assertEqual([r["n_dia"] for r in rows], [3, 3, 3])
+        self.assertEqual(rows[2]["gap"], 3.5)
+        self.assertIsNone(rows[1]["rel"])
+
+    def test_filas_sin_metrica_no_son_vecinos_ni_analizables(self):
+        raw = [fila(f"2026-12-01 0{h}:00", 100, saves="10") for h in range(1, 6)]
+        raw.append(fila("2026-12-01 07:00", 100))  # sin saves
+        rows = a.prepare(raw, "saves", {})
+        ok = a.annotate(rows, 3.5, 0, HOY)
+        self.assertEqual(len(ok), 5)
+        self.assertTrue(all(r["rel"] == 1.0 for r in ok))
+
+    def test_jovenes_no_son_vecinos(self):
+        # 8 reels maduros de 100 (días 5–8) y 8 jóvenes de 10 (días 9–10, aún sumando vistas).
+        # Si los jóvenes contaran, la mediana de los vecinos del último maduro sería 10 y su rel 10.
+        raw = [fila(f"2026-12-{d:02d} {h}", 100) for d in range(5, 9) for h in ("08:00", "11:00")]
+        raw += [fila(f"2026-12-{d:02d} {h}", 10) for d in (9, 10) for h in ("08:00", "10:00", "12:00", "14:00")]
+        rows = a.prepare(raw, "views", {})
+        ok = a.annotate(rows, 3.5, 2, HOY)  # corte: 9 de diciembre a las 00:00
+        ultimo = max(ok, key=lambda r: r["t"])
+        self.assertEqual(ultimo["t"], datetime(2026, 12, 8, 11, 0))
+        self.assertEqual(ultimo["rel"], 1.0)
+
 
 class Metricas(unittest.TestCase):
     def test_cociente(self):
@@ -122,6 +151,17 @@ class Informe(unittest.TestCase):
         self.assertNotIn("No hay señal suficiente", texto)
         self.assertIn("| 2.º |", texto)
         self.assertIn("### Por semana", texto)
+
+    def test_informe_avisa_de_filas_sin_metrica(self):
+        raw = semana([(100, 200)] * 12)
+        for r in raw[::2]:
+            r["saves"] = "3"
+        rows = a.prepare(raw, "saves", {})
+        ok = a.annotate(rows, 3.5, 2, datetime(2026, 12, 31))
+        texto = a.informe(rows, ok, nombre="x", metrica="saves", min_edad=2, ventana=3.5)
+        self.assertIn("- 24 reels", texto)
+        self.assertIn("falta en 12 reels", texto)
+        self.assertTrue(all(r["v"] is not None for r in ok))
 
     def test_cociente_no_suma_por_semana(self):
         raw = [dict(fila(f"2026-12-{d:02d} 08:00", 1000), comments=str(10 * d)) for d in range(1, 9)]

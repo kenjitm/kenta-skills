@@ -47,8 +47,9 @@ skills/<name>/
   git config core.hooksPath .githooks
   ```
 
-  Without `.private-patterns` the hook refuses to commit. Run `scripts/check-private.sh --all` to scan every
-  tracked file.
+  Without `.private-patterns`, or when it holds only comments or blank lines, the hook refuses to commit.
+  Run `scripts/check-private.sh --all` to scan every tracked file, and `scripts/test-check-private.sh` after
+  changing the guard.
 
 ## Responsible use
 
