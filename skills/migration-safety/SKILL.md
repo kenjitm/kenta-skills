@@ -16,8 +16,10 @@ earlier migrations created, with no rows added by hand and no production data?
 
 - **Writing a migration:** go through the six checks before saving the file. Say in your report which ones
   applied and how each was handled.
-- **Reviewing a migration:** run the one-line checks of the quick reference on the diff and cite each finding
-  by its ID (MS-1 to MS-6).
+- **Planning a change:** settle the migration's shape against the checks before any file exists. Work that
+  mixes schema and seed data is usually two migrations (MS-5).
+- **Reviewing a migration:** run each check's **Check:** line on the diff (MS-1 also needs the earlier
+  migrations of the sequence) and cite each finding by its ID (MS-1 to MS-6).
 - **Proving it:** run it on a clean database (see *Prove it on a clean database*). A migration that only ran
   on a populated database proves nothing about a clean one.
 - **A finding is a risk to weigh, not an automatic block.** A literal id whose row is created two migrations
@@ -46,8 +48,8 @@ missing, or id 45 may be a different row.
 Making a column `NOT NULL` while rows still hold `NULL`, or adding a `NOT NULL` column with no default to a
 table that has rows.
 
-- **Check:** for each `NOT NULL` you add, ask whether the table has rows on every database. "It depends on the
-  environment" means it needs a backfill first.
+- **Check:** for each `NOT NULL` you add, could the table have rows on any database it runs on? If so, a
+  backfill (or a real default) must come first. "It depends on the environment" means it needs one.
 - **The engine decides how it fails:**
   - PostgreSQL, SQL Server and Oracle refuse the statement, so the deploy fails.
   - MySQL accepts `ADD COLUMN ... NOT NULL` with no default and fills the existing rows with the type's
@@ -73,7 +75,8 @@ After a failed or partial run, running the migration again errors: `Table alread
 
 - **Why it happens:** MySQL, MariaDB and Oracle commit each DDL statement on its own. A migration that fails
   on its third statement keeps the first two, the tool records it as failed, and the retry hits what was
-  already created. PostgreSQL runs DDL inside the migration's transaction and rolls the whole file back, so
+  already created. Flyway on these engines also records the failed run, and `migrate` refuses to continue
+  until `flyway repair` clears it. PostgreSQL runs DDL inside the migration's transaction and rolls the whole file back, so
   a retry starts clean, except for statements that cannot run in a transaction, such as
   `CREATE INDEX CONCURRENTLY`.
 - **Check:** could this file run again, from any point where it might have stopped, without error?
@@ -88,8 +91,8 @@ After a failed or partial run, running the migration again errors: `Table alread
 One migration that both changes structure (`CREATE`, `ALTER`, `DROP`) and changes data (`INSERT`, `UPDATE`,
 `DELETE`).
 
-- **Why it hurts:** two ways to fail and one history entry. If the data step fails, the schema change stays
-  (on MySQL it is already committed). Reverting the file reverts both, and a backfill can be lost together
+- **Why it hurts:** two ways to fail and one history entry. If the data step fails on MySQL or Oracle, the
+  schema change stays, already committed (PostgreSQL rolls the whole file back). Reverting the file reverts both, and a backfill can be lost together
   with its column.
 - **Check:** does the file do both?
 - **Fix:** put schema and data in separate migrations. When the data step must run with the schema step (the
@@ -113,14 +116,16 @@ Two branches each add a migration. When they merge, the versions clash or arrive
 
 ## Quick reference
 
-| ID | Trap | One-line check | Worst outcome |
-|---|---|---|---|
-| MS-1 | Assumed row | Is every literal id created earlier in this sequence? | Silent no-op: the `UPDATE` matched 0 rows |
-| MS-2 | Constraint before backfill | Does every new `NOT NULL` have its backfill first? | Deploy fails, or (MySQL) rows filled with `0` or `''` |
-| MS-3 | Foreign-key order | Parents inserted first, children dropped first? | Migration stops halfway |
-| MS-4 | Fails on re-run | Can it run again from wherever it stopped? | Environment stuck until fixed by hand |
-| MS-5 | Schema and seed in one file | DDL and DML in the same file? | Reverting takes the data with the column |
-| MS-6 | Version collision | Version from the clock, no duplicate after the merge? | The tool refuses to run |
+An index only: the check itself is the **Check:** line of each section above.
+
+| ID | Trap | Worst outcome |
+|---|---|---|
+| MS-1 | Assumed row | Silent no-op: the `UPDATE` matched 0 rows |
+| MS-2 | Constraint before backfill | Deploy fails, or (MySQL) rows filled with `0` or `''` |
+| MS-3 | Foreign-key order | Migration stops halfway |
+| MS-4 | Fails on re-run | Environment stuck until fixed by hand |
+| MS-5 | Schema and seed in one file | Reverting takes the data with the column |
+| MS-6 | Version collision | The tool refuses to run |
 
 ## Prove it on a clean database
 
@@ -133,7 +138,7 @@ The test for every check above is the same database: empty, with only the earlie
 3. If a sanitized copy with realistic data exists (rows with `NULL`s, rows without a parent), repeat on it:
    MS-2 and MS-3 often show up only there.
 4. For MS-4, stop the migration after its first statement (or run its first half by hand), then run the tool
-   again.
+   again (with Flyway on MySQL or Oracle, `flyway repair` first, as a real recovery would).
 5. Report which checks applied, what you ran, and what each run printed. «It ran on my database» is not a
    result.
 
@@ -143,21 +148,12 @@ These also break migrations, but they are outside the six checks. Look for them 
 
 - Locks and long-running DDL on large tables (online schema-change tools, `ALGORITHM=INPLACE`,
   `CONCURRENTLY`).
-- Editing a migration that already ran somewhere: Flyway's checksum validation fails, and other tools skip
-  the change without a word. Add a new migration instead.
+- Editing a migration that already ran somewhere: Flyway and Liquibase fail checksum validation, Prisma
+  Migrate reports the applied migration as modified, and Rails, Django and Alembic skip the change without a
+  word. Add a new migration instead.
 - Rollback (down) migrations, and application code deployed before or after the schema change
   (expand, migrate, contract).
 - Personal or secret data in seed files.
-
-## In a spec workflow
-
-When the work follows a spec (AKILI-SPECS or similar):
-
-- **Design:** settle the migration's shape against MS-1, MS-2, MS-3 and MS-5 before any file exists. A task
-  that mixes schema and seed is usually two tasks (MS-5).
-- **Implementation:** the completion report lists which checks applied and how each was handled.
-- **Review:** MS-1 to MS-4 can be checked on the diff alone; cite them by ID.
-- **Tests:** the falsifier is the clean database of *Prove it on a clean database*.
 
 ## Where the checks come from
 

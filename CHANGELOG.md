@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2 (2026-12-11)
+
+- `migration-safety`, after a review:
+  - Removed «In a spec workflow»: it contradicted «How to use it» (it limited review to MS-1–MS-4). Its one new
+    idea is now a **Planning** bullet in «How to use it».
+  - Each check has one wording, its **Check:** line; the quick reference is now an index (ID, trap, worst
+    outcome). MS-2's check now asks for the backfill, not only whether the table has rows.
+  - Corrected: editing an applied migration fails loudly in Liquibase too, and Prisma Migrate reports it; only
+    Rails, Django and Alembic skip it silently. A failed data step leaves the schema change only where DDL is
+    not transactional (MySQL, Oracle). Flyway on MySQL or Oracle needs `flyway repair` before a re-run.
+
 ## 0.3.1 (2026-12-11)
 
 - `posting-times`: two biases fixed in `analiza.py` (the code change shipped inside the 0.2.0 rename commit; this
