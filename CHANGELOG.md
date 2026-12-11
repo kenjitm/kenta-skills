@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (2026-12-11)
+
+- `migration-safety`: six checks that make a database migration safe on every database it runs on (assumed row,
+  constraint before backfill, foreign-key order, re-runs, schema mixed with seed data, version collisions), with
+  engine notes for MySQL, PostgreSQL, SQL Server and Oracle, and a procedure to prove a migration on a clean
+  database. Instructions only, no scripts.
+
 ## 0.2.0 (2026-12-11)
 
 - Renamed the skill `frecuencia-horas` → `posting-times` (folder and `name:`). Reinstall it under the new folder name.

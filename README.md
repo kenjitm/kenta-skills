@@ -11,6 +11,7 @@ Built for real work, checked with data, and written to say «not enough signal»
 | Skill | What it does | Needs |
 |---|---|---|
 | [`posting-times`](skills/posting-times/SKILL.md) | How often and at what hours an Instagram account posts, and how each reel performs by hour, order in the day, gap since the previous reel, weekday and content type | Claude in Chrome, Python 3.8+ |
+| [`migration-safety`](skills/migration-safety/SKILL.md) | Six checks that make a database migration work on every database it will run on (clean databases, other branches, production), and how to prove it on a clean database | Any migration tool; instructions only |
 
 ## Install
 
