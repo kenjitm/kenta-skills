@@ -1,4 +1,4 @@
-// Recolector de la skill frecuencia-horas. Pegar el archivo ENTERO en javascript_tool con la
+// Recolector de la skill posting-times. Pegar el archivo ENTERO en javascript_tool con la
 // pestaña en https://www.instagram.com/<cuenta>/reels/ (los comentarios no estorban).
 //
 // Qué lee: la cuadrícula de reels (likes / comentarios / vistas del recuadro de cada reel) y el

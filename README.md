@@ -10,7 +10,7 @@ Built for real work, checked with data, and written to say «not enough signal»
 
 | Skill | What it does | Needs |
 |---|---|---|
-| [`frecuencia-horas`](skills/frecuencia-horas/SKILL.md) | How often and at what hours an Instagram account posts, and how each reel performs by hour, order in the day, gap since the previous reel, weekday and content type | Claude in Chrome, Python 3.8+ |
+| [`posting-times`](skills/posting-times/SKILL.md) | How often and at what hours an Instagram account posts, and how each reel performs by hour, order in the day, gap since the previous reel, weekday and content type | Claude in Chrome, Python 3.8+ |
 
 ## Install
 
@@ -18,9 +18,9 @@ Copy a skill folder into one of the places Claude Code looks for skills:
 
 ```bash
 # for every project
-cp -r skills/frecuencia-horas ~/.claude/skills/
+cp -r skills/posting-times ~/.claude/skills/
 # or for one project
-cp -r skills/frecuencia-horas <your-project>/.claude/skills/
+cp -r skills/posting-times <your-project>/.claude/skills/
 ```
 
 Then ask in plain words («¿a qué hora publica @cuenta?», «does posting twice a day work?»): the skill's
@@ -51,7 +51,7 @@ skills/<name>/
 
 ## Responsible use
 
-- `frecuencia-horas` reads only what the Instagram web already shows to the person using it, at a human pace
+- `posting-times` reads only what the Instagram web already shows to the person using it, at a human pace
   (about one page per second), for their own analysis. It never likes, follows, comments or logs in.
 - You are responsible for following [Instagram's Terms of Use](https://help.instagram.com/581066165581870)
   and the privacy rules that apply to you. Do not use these skills to collect personal data at scale or to

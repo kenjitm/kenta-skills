@@ -1,9 +1,9 @@
 ---
-name: frecuencia-horas
+name: posting-times
 description: Measures how often and at what hours an Instagram account posts, and how each reel performs by posting hour, order within the day, gap since the previous reel, weekday and content type (e.g. story start vs continuation vs final, tutorial vs problem). Use when the user asks «¿a qué hora publica X?», «¿cada cuánto publica?», «¿sirve publicar dos al día?», «what time should I post this kind of video?», or wants posting times compared by content type, for their own account or a reference account. No paid service; reads only what the Instagram web shows.
 ---
 
-# Frecuencia y horas
+# Posting times (frecuencia y horas)
 
 Answers «when and how often should I post, and does it depend on the kind of video?» with real
 numbers instead of rules of thumb. Reports are written in Spanish.
@@ -61,7 +61,7 @@ afternoon (13–16 h: 1.72, n=11).
    and analyse with `--metrica saves` too.
 4. **Analyse:**
    ```
-   python3 skills/frecuencia-horas/analiza.py <data-dir>/<account>-<date>.csv \
+   python3 skills/posting-times/analiza.py <data-dir>/<account>-<date>.csv \
      [--tipos <data-dir>/<account>-tipos.json] --hoy <date> --out <data-dir>/<account>-<date>.md
    ```
    - `--metrica`: a column (`views` by default, `likes`, `comments`, `saves`…) or a ratio `a/b`
@@ -71,7 +71,7 @@ afternoon (13–16 h: 1.72, n=11).
    - `--out` is always written: with too few reels it says «No hay señal suficiente»; if no row has the
      metric at all (e.g. a `saves` column never filled), it holds that error and the script exits 1.
    - Try it on [`ejemplo.csv`](ejemplo.csv) (synthetic data).
-   - Tests: `python3 -m unittest discover -s skills/frecuencia-horas -b`.
+   - Tests: `python3 -m unittest discover -s skills/posting-times -b`.
 5. **Report to the user, in their language:** posts per day and the usual hours; then order in the day, gap
    since the previous reel, hour band, weekday and type, each against 1.00; then «Tipo × franja» to say which
    type does best at which hour. End with what to do on THEIR account and what the data cannot say.

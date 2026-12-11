@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (2026-12-11)
+
+- Renamed the skill `frecuencia-horas` → `posting-times` (folder and `name:`). Reinstall it under the new folder name.
+
 ## 0.1.1 (2026-12-11)
 
 - README: responsible-use notes (Instagram Terms of Use), license scope and a non-affiliation line.

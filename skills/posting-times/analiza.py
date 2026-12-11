@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Analiza frecuencia y horas de publicación de una cuenta (skill frecuencia-horas).
+"""Analiza frecuencia y horas de publicación de una cuenta (skill posting-times).
 
 Entrada: CSV con columnas code, posted ("YYYY-MM-DD HH:MM", hora local), views, y opcionales
 likes, comments, saves, shares, follows, caption, tipo. Lo produce recoger.js; las columnas que solo
@@ -16,7 +16,7 @@ Uso:
 --metrica acepta una columna o un cociente «a/b» (p. ej. comments/views: comentarios por vista).
 tipos.json: {"final": "(?i)\\bfinal\\b", ...}; la primera regla que case con el texto del reel
 gana; sin regla → «otro». Si el CSV ya trae «tipo», se respeta.
-Tests: python3 -m unittest discover -s skills/frecuencia-horas -b
+Tests: python3 -m unittest discover -s skills/posting-times -b
 """
 import argparse
 import csv
@@ -55,14 +55,13 @@ def load(path, metrica, tipos):
 
 
 def prepare(raw, metrica, tipos):
+    """Todas las filas, también las que no tienen la métrica (v = None): cuentan para el orden en el
+    día, los reels de ese día y las horas desde el anterior, porque se publicaron igual."""
     rows = []
     for r in raw:
-        v = valor(r, metrica)
-        if v is None:
-            continue
         r = dict(r)
         r["t"] = datetime.strptime(r["posted"].strip(), "%Y-%m-%d %H:%M")
-        r["v"] = v
+        r["v"] = valor(r, metrica)
         if not (r.get("tipo") or "").strip():
             r["tipo"] = "otro"
             for nombre, rx in tipos.items():
@@ -77,7 +76,8 @@ def prepare(raw, metrica, tipos):
 def annotate(rows, ventana, min_edad, hoy):
     """Añade orden, n_dia, gap, rel, joven y siguiente a cada fila (en orden de publicación).
 
-    Devuelve las filas analizables: con rel calculable y con al menos min_edad días.
+    Devuelve las filas analizables: con la métrica, con rel calculable y con al menos min_edad días.
+    Los reels jóvenes no sirven de vecinos: aún suman vistas y bajarían la mediana de referencia.
     """
     w = timedelta(days=ventana)
     corte = hoy - timedelta(days=min_edad)
@@ -88,13 +88,15 @@ def annotate(rows, ventana, min_edad, hoy):
         for i, r in enumerate(day):
             r["orden"] = i + 1
             r["n_dia"] = len(day)
+    for r in rows:
+        r["joven"] = r["t"] > corte
     for i, r in enumerate(rows):
         r["gap"] = (r["t"] - rows[i - 1]["t"]).total_seconds() / 3600 if i else None
         r["siguiente"] = rows[i + 1] if i + 1 < len(rows) else None
-        vecinos = [x["v"] for x in rows if x is not r and abs(x["t"] - r["t"]) <= w]
+        vecinos = [x["v"] for x in rows if x is not r and x["v"] is not None and not x["joven"]
+                   and abs(x["t"] - r["t"]) <= w]
         ref = st.median(vecinos) if len(vecinos) >= MIN_VECINOS else 0
-        r["rel"] = r["v"] / ref if ref > 0 else None
-        r["joven"] = r["t"] > corte
+        r["rel"] = r["v"] / ref if r["v"] is not None and ref > 0 else None
     return [r for r in rows if r["rel"] is not None and not r["joven"]]
 
 
@@ -183,11 +185,13 @@ def cruce(rows, fila, col, titulo):
 
 def informe(todos, rows, *, nombre, metrica, min_edad, ventana):
     dias = (todos[-1]["t"].date() - todos[0]["t"].date()).days + 1
+    sin = sum(r["v"] is None for r in todos)
     out = [f"# Frecuencia y horas: {nombre}", "",
            f"- {len(todos)} reels del {todos[0]['t']:%Y-%m-%d} al {todos[-1]['t']:%Y-%m-%d} "
-           f"({len(todos) / dias:.1f} al día de media). Métrica: **{metrica}**.",
+           f"({len(todos) / dias:.1f} al día de media). Métrica: **{metrica}**"
+           + (f" (falta en {sin} reels: cuentan para el orden y las horas, no para rel)." if sin else "."),
            f"- Analizados: {len(rows)} (se excluyen los de menos de {min_edad:g} días y los que no tienen "
-           f"≥ {MIN_VECINOS} vecinos en ±{ventana:g} días).",
+           f"≥ {MIN_VECINOS} vecinos con al menos esa edad en ±{ventana:g} días).",
            "- rel = el reel ÷ la mediana de sus vecinos en el tiempo. 1,00 = normal; > 1 = mejor. "
            "p25–p75: la mitad central de los reels del grupo cae en ese rango.", ""]
     if len(rows) < MIN_SENAL:
@@ -213,7 +217,8 @@ def informe(todos, rows, *, nombre, metrica, min_edad, ventana):
 
     sem = defaultdict(list)
     for r in todos:
-        sem[r["t"].date() - timedelta(days=r["t"].weekday())].append(r["v"])
+        if r["v"] is not None:
+            sem[r["t"].date() - timedelta(days=r["t"].weekday())].append(r["v"])
     out += ["### Por semana (todos los reels, también los jóvenes)", "",
             "| Semana (lunes) | Reels | Mediana | Total |", "|---|---|---|---|"]
     for k in sorted(sem):
@@ -228,7 +233,8 @@ def main(argv=None):
     ap.add_argument("--metrica", default="views", help="columna o cociente a/b (por defecto views)")
     ap.add_argument("--tipos", help="JSON {tipo: regex} para etiquetar por el texto del reel")
     ap.add_argument("--min-edad", type=float, default=2, help="días: los reels más jóvenes aún suman vistas")
-    ap.add_argument("--ventana", type=float, default=3.5, help="días a cada lado para la mediana de referencia")
+    ap.add_argument("--ventana", type=float, default=3.5,
+                    help="días a cada lado para la mediana de referencia (solo vecinos con --min-edad)")
     ap.add_argument("--hoy", help="YYYY-MM-DD: analizar como al FINAL de ese día (por defecto, ahora)")
     ap.add_argument("--out", help="escribe también el informe en este archivo")
     a = ap.parse_args(argv)
@@ -237,7 +243,7 @@ def main(argv=None):
     # --hoy D = fin del día D (medianoche del D+1): los reels publicados el día D cuentan como de ese día
     hoy = datetime.strptime(a.hoy, "%Y-%m-%d") + timedelta(days=1) if a.hoy else datetime.now()
     todos = load(a.csv, a.metrica, tipos)
-    if not todos:
+    if not any(r["v"] is not None for r in todos):
         msg = f"Sin filas con la métrica «{a.metrica}» en {a.csv}: ¿falta la columna o está vacía?"
         if a.out:  # que no quede un informe viejo pareciendo el de ahora
             with open(a.out, "w", encoding="utf-8") as f:

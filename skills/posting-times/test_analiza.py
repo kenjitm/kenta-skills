@@ -1,4 +1,4 @@
-"""Tests de analiza.py: python3 -m unittest discover -s skills/frecuencia-horas -b"""
+"""Tests de analiza.py: python3 -m unittest discover -s skills/posting-times -b"""
 import contextlib
 import csv
 import io
