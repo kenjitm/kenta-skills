@@ -38,8 +38,9 @@ update and revert».
 ```
 skills/<name>/
   SKILL.md        instructions and method (read by the agent)
-  *.py, *.js      helper scripts the skill runs
+  *.py *.js *.sh  helper scripts and config the skill uses
   test_*.py       tests (python3 -m unittest discover -s skills/<name> -b)
+  test_*.js       tests for browser scripts (node --test skills/<name>/test_<script>.js)
   ejemplo.*       synthetic sample data
 ```
 

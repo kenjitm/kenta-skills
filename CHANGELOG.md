@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.1 (2026-12-12)
+
+- `posting-times`, after a second review:
+  - Counts below 1 no longer print as ratios: a median of 0.5 saves shows «0.5», not «0.500». Ratio metrics
+    (`a/b`) keep 3 decimals at any size, so `comments/likes` = 1.5 now prints «1.500» instead of «2».
+  - The «viral → next reel» line names its threshold from `VIRAL` («más de 3× lo normal (rel > 3)»), and the
+    comment above it now says what the filter does.
+  - `recoger.js` exports its pure helpers (`posted`, `num`, `safe`, `fila`, `toCsv`) when loaded outside a
+    browser; pasting it into the tab works as before. New `test_recoger.js` (5 tests, `node --test`) covers
+    them, including the formula guard and CSV quoting that the in-tab autotest never checked.
+  - New tests for the ±window (growth is not read as an hour effect), the viral → next line (and its young
+    follower rule), `--hoy` as the end of that day and `fmt`; the weekly-table test can no longer pass on an
+    empty table. 21 Python tests in all.
+
 ## 0.4.0 (2026-12-11)
 
 - New skill `decision-timeout`: an unattended decision protocol for Claude Code. The agent asks in the session,

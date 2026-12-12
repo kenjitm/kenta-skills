@@ -101,14 +101,16 @@ def annotate(rows, ventana, min_edad, hoy):
     return [r for r in rows if r["rel"] is not None and not r["joven"]]
 
 
-def fmt(v):
-    if v < 1:
-        return f"{v:.3f}"  # cocientes como comments/views
-    if v >= 1e6:
+def fmt(v, cociente=False):
+    """Cocientes (comments/views) con 3 decimales; cuentas como 23 K o 1.5 M. Se decide por la métrica, no
+    por el tamaño: una mediana de 0,5 guardados es media cuenta, no un cociente."""
+    if cociente:
+        return f"{v:.3f}"
+    if abs(v) >= 1e6:
         return f"{v / 1e6:.1f} M"
-    if v >= 1e3:
+    if abs(v) >= 1e3:
         return f"{v / 1e3:.0f} K"
-    return f"{v:.0f}"
+    return f"{v:.0f}" if v == int(v) else f"{v:.1f}"
 
 
 def cuartiles(xs):
@@ -146,7 +148,7 @@ def dia(r):
     return DIAS[r["t"].weekday()]
 
 
-def tabla(titulo, rows, key, orden_grupos=None):
+def tabla(titulo, rows, key, orden_grupos=None, cociente=False):
     g = defaultdict(list)
     for r in rows:
         k = key(r)
@@ -163,7 +165,7 @@ def tabla(titulo, rows, key, orden_grupos=None):
         sobre = 100 * sum(x > 1 for x in rels) / len(s)
         aviso = " ⚠ poca señal" if len(s) < POCA else ""
         out.append(f"| {k} | {len(s)}{aviso} | {st.median(rels):.2f} | {cuartiles(rels)} | {sobre:.0f} % | "
-                   f"{fmt(st.median(r['v'] for r in s))} |")
+                   f"{fmt(st.median(r['v'] for r in s), cociente)} |")
     return "\n".join(out) + "\n"
 
 
@@ -186,6 +188,7 @@ def cruce(rows, fila, col, titulo):
 
 def informe(todos, rows, *, nombre, metrica, min_edad, ventana):
     dias = (todos[-1]["t"].date() - todos[0]["t"].date()).days + 1
+    coc = "/" in metrica
     sin = sum(r["v"] is None for r in todos)
     out = [f"# Frecuencia y horas: {nombre}", "",
            f"- {len(todos)} reels del {todos[0]['t']:%Y-%m-%d} al {todos[-1]['t']:%Y-%m-%d} "
@@ -199,21 +202,21 @@ def informe(todos, rows, *, nombre, metrica, min_edad, ventana):
         out += [f"> ⚠ **No hay señal suficiente** ({len(rows)} reels analizables, mínimo {MIN_SENAL}): "
                 "las tablas son orientativas; no saques reglas de ellas.", ""]
     if rows:
-        out.append(tabla("Orden dentro del día", rows, orden, ["1.º", "2.º", "3.º+"]))
-        out.append(tabla("Reels publicados ese día", rows, n_dia, ["1", "2", "3", "4+"]))
-        out.append(tabla("Horas desde el reel anterior", rows, gap))
-        out.append(tabla("Franja horaria (local)", rows, franja))
-        out.append(tabla("Día de la semana", rows, dia, DIAS))
+        out.append(tabla("Orden dentro del día", rows, orden, ["1.º", "2.º", "3.º+"], cociente=coc))
+        out.append(tabla("Reels publicados ese día", rows, n_dia, ["1", "2", "3", "4+"], cociente=coc))
+        out.append(tabla("Horas desde el reel anterior", rows, gap, cociente=coc))
+        out.append(tabla("Franja horaria (local)", rows, franja, cociente=coc))
+        out.append(tabla("Día de la semana", rows, dia, DIAS, cociente=coc))
         if len({r["tipo"] for r in rows}) > 1:
-            out.append(tabla("Tipo de contenido", rows, lambda r: r["tipo"]))
+            out.append(tabla("Tipo de contenido", rows, lambda r: r["tipo"], cociente=coc))
             out.append(cruce(rows, lambda r: r["tipo"], franja, "Tipo × franja: rel (n)"))
             out.append(cruce(rows, lambda r: r["tipo"], orden, "Tipo × orden en el día: rel (n)"))
-        # el siguiente en orden de publicación, aunque él mismo no sea analizable
+        # el reel publicado justo después (de todos, no solo de rows), si también es analizable: con rel y no joven
         nxt = [r["siguiente"]["rel"] for r in rows
                if r["rel"] > VIRAL and r["siguiente"] and r["siguiente"]["rel"] is not None
                and not r["siguiente"]["joven"]]
         if nxt:
-            out.append(f"- Reel siguiente a uno que triplicó lo normal: n={len(nxt)}, "
+            out.append(f"- Reel siguiente a uno con más de {VIRAL:g}× lo normal (rel > {VIRAL:g}): n={len(nxt)}, "
                        f"rel mediana {st.median(nxt):.2f}.\n")
 
     sem = defaultdict(list)
@@ -223,8 +226,8 @@ def informe(todos, rows, *, nombre, metrica, min_edad, ventana):
     out += ["### Por semana (todos los reels, también los jóvenes)", "",
             "| Semana (lunes) | Reels | Mediana | Total |", "|---|---|---|---|"]
     for k in sorted(sem):
-        total = "–" if "/" in metrica else fmt(sum(sem[k]))  # sumar cocientes no significa nada
-        out.append(f"| {k} | {len(sem[k])} | {fmt(st.median(sem[k]))} | {total} |")
+        total = "–" if coc else fmt(sum(sem[k]))  # sumar cocientes no significa nada
+        out.append(f"| {k} | {len(sem[k])} | {fmt(st.median(sem[k]), coc)} | {total} |")
     return "\n".join(out) + "\n"
 
 

@@ -98,6 +98,16 @@ class Annotate(unittest.TestCase):
         self.assertEqual(ultimo["t"], datetime(2026, 12, 8, 11, 0))
         self.assertEqual(ultimo["rel"], 1.0)
 
+    def test_la_ventana_separa_el_crecimiento_de_la_hora(self):
+        # 100 vistas los días 1–3 y 1.000 los días 8–10: el último reel es normal para su semana (rel 1,0).
+        # Sin la ventana de ±3,5 días, sus vecinos serían todos y la mediana 100 le daría rel 10.
+        raw = [fila(f"2026-12-{d:02d} {h}", 100) for d in (1, 2, 3) for h in ("08:00", "11:00")]
+        raw += [fila(f"2026-12-{d:02d} {h}", 1000) for d in (8, 9, 10) for h in ("08:00", "11:00")]
+        rows = a.prepare(raw, "views", {})
+        a.annotate(rows, 3.5, 0, HOY)
+        self.assertEqual(rows[-1]["rel"], 1.0)
+        self.assertEqual(rows[0]["rel"], 1.0)
+
 
 class Metricas(unittest.TestCase):
     def test_cociente(self):
@@ -105,6 +115,14 @@ class Metricas(unittest.TestCase):
         self.assertAlmostEqual(a.valor(r, "comments/views"), 0.05)
         self.assertIsNone(a.valor({"comments": "5", "views": "0"}, "comments/views"))
         self.assertIsNone(a.valor({"views": ""}, "views"))
+
+    def test_fmt_por_metrica_no_por_tamano(self):
+        self.assertEqual(a.fmt(0.5), "0.5")        # media cuenta de guardados, no un cociente
+        self.assertEqual(a.fmt(0), "0")
+        self.assertEqual(a.fmt(23600), "24 K")
+        self.assertEqual(a.fmt(1.5e6), "1.5 M")
+        self.assertEqual(a.fmt(0.05, cociente=True), "0.050")
+        self.assertEqual(a.fmt(1.5, cociente=True), "1.500")
 
     def test_tipos_por_regex_y_columna(self):
         raw = [fila("2026-12-01 08:00", 1, caption="El final de La cala"),
@@ -142,6 +160,34 @@ class Informe(unittest.TestCase):
         with open(out, encoding="utf-8") as f:
             self.assertIn("No hay señal suficiente", f.read())
 
+    def test_hoy_es_el_final_de_ese_dia(self):
+        # 2 reels al día del 1 al 10; --hoy 2026-12-10 con --min-edad 0: los del día 10 ya cuentan (20).
+        # Si --hoy fuera el principio del día, los del 10 serían jóvenes y saldrían 18.
+        src = self._csv(semana([(100, 100)] * 10))
+        out = src + ".md"
+        self.addCleanup(lambda: os.path.exists(out) and os.remove(out))
+        with contextlib.redirect_stdout(io.StringIO()):
+            a.main([src, "--hoy", "2026-12-10", "--min-edad", "0", "--out", out])
+        with open(out, encoding="utf-8") as f:
+            self.assertIn("- Analizados: 20 ", f.read())
+
+    def test_reel_siguiente_a_uno_viral(self):
+        raw = semana([(100, 100)] * 6)
+        raw[4]["views"] = "400"  # día 3 a las 08:00: rel 4; el siguiente (día 3, 11:00) es normal
+        rows = a.prepare(raw, "views", {})
+        ok = a.annotate(rows, 3.5, 0, HOY)
+        texto = a.informe(rows, ok, nombre="x", metrica="views", min_edad=0, ventana=3.5)
+        self.assertIn(f"más de {a.VIRAL:g}× lo normal (rel > {a.VIRAL:g}): n=1, rel mediana 1.00.", texto)
+
+    def test_reel_siguiente_joven_no_cuenta(self):
+        raw = semana([(100, 100)] * 6)
+        raw[10]["views"] = "400"  # día 6 a las 08:00, el último maduro; el siguiente (11:00) es joven
+        rows = a.prepare(raw, "views", {})
+        ok = a.annotate(rows, 3.5, 2, datetime(2026, 12, 8, 10, 0))  # corte: día 6 a las 10:00
+        self.assertGreater(rows[10]["rel"], a.VIRAL)
+        texto = a.informe(rows, ok, nombre="x", metrica="views", min_edad=2, ventana=3.5)
+        self.assertNotIn("Reel siguiente", texto)
+
     def test_informe_completo(self):
         raw = semana([(100, 200), (100, 200), (100, 200), (100, 200), (100, 200), (100, 200),
                       (100, 200), (100, 200), (100, 200), (100, 200), (100, 200), (100, 200)])
@@ -168,7 +214,10 @@ class Informe(unittest.TestCase):
         rows = a.prepare(raw, "comments/views", {})
         ok = a.annotate(rows, 3.5, 0, datetime(2026, 12, 31))
         texto = a.informe(rows, ok, nombre="x", metrica="comments/views", min_edad=0, ventana=3.5)
-        self.assertTrue(all(l.endswith("| – |") for l in texto.splitlines() if l.startswith("| 2026-")))
+        semanas = [l for l in texto.splitlines() if l.startswith("| 2026-")]
+        self.assertEqual(len(semanas), 2)  # 1–8 de diciembre: semanas del lunes 30-nov y del 7-dic
+        self.assertTrue(all(l.endswith("| – |") for l in semanas))
+        self.assertIn("| 0.035 |", semanas[0])  # días 1–6: mediana de 0,010…0,060; la mediana de un cociente sigue con 3 decimales
 
 
 if __name__ == "__main__":

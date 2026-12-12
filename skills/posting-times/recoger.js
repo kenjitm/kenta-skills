@@ -13,6 +13,7 @@
 //      (javascript_tool corta la salida a ~1.000 caracteres; get_page_text no).
 //   window.__fh.stop = true detiene la recogida; show() saca lo que haya.
 //   Opciones (editar antes de pegar): TZ = horas respecto a UTC; CAPTIONS = leer el texto de cada reel.
+// Tests (fuera del navegador, Node 18+): node --test <carpeta de la skill>/test_recoger.js
 (() => {
   const TZ = 0;           // tu hora local respecto a UTC (p. ej. -6 en Ciudad de México, 1 en Madrid en invierno)
   const CAPTIONS = true;  // ~1,2 s por reel; false para ir rápido (sin texto, sin tipos automáticos)
@@ -20,7 +21,6 @@
   const EPOCH = 1314220021721; // los primeros 41 bits del id de un reel son ms desde esta fecha
   const NUM = /^[\d.,]+\s*(K|M|mil|mill\.?|millones?)?$/i;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const fh = (window.__fh = { rows: new Map(), phase: 'grid', done: false, err: null, warn: [] });
 
   // Hora local «YYYY-MM-DD HH:MM» de un reel a partir de su código (sin abrirlo).
   const posted = (code, tz = TZ) => {
@@ -43,6 +43,26 @@
   };
   // Evita que una hoja de cálculo ejecute un texto que empieza por = + - @ como fórmula.
   const safe = s => (/^[=+\-@]/.test(s) ? `'${s}` : s);
+  // Fila de un reel a partir de los números de su recuadro: con 3 valores, likes / comentarios / vistas;
+  // con 1, solo vistas.
+  const fila = (code, v, tz = TZ) => ({
+    code, posted: posted(code, tz), views: num(v[v.length - 1]),
+    likes: v.length >= 3 ? num(v[0]) : '', comments: v.length >= 3 ? num(v[1]) : '', caption: '',
+  });
+  // CSV ordenado por hora; el texto va entre comillas, con las comillas dobladas y a salvo de fórmulas.
+  const toCsv = rows => {
+    const q = s => `"${safe(String(s)).replace(/"/g, '""')}"`;
+    return ['code,posted,views,likes,comments,caption',
+      ...[...rows].sort((a, b) => a.posted.localeCompare(b.posted))
+        .map(r => [r.code, r.posted, r.views, r.likes, r.comments, q(r.caption)].join(','))].join('\n');
+  };
+
+  // Fuera del navegador (tests con node --test): exportar las funciones puras y no tocar nada más.
+  if (typeof window === 'undefined') {
+    module.exports = { posted, num, safe, fila, toCsv };
+    return 'module';
+  }
+  const fh = (window.__fh = { rows: new Map(), phase: 'grid', done: false, err: null, warn: [] });
 
   // Autotest con valores conocidos (DS9598TgDA5 = código sintético de 2026-01-01 12:00 UTC).
   const checks = [
@@ -68,11 +88,7 @@
         .map(s => s.innerText.trim()).filter(x => x && NUM.test(x));
       if (!v.length) continue; // el recuadro aún no ha pintado sus números: se lee en la próxima pasada
       if (v.length !== 1 && v.length !== 3) fh.warn.push(`${code}: ${v.length} valores ${JSON.stringify(v)}`);
-      // con 3 valores: likes / comentarios / vistas; con 1: solo vistas
-      fh.rows.set(code, {
-        code, posted: posted(code), views: num(v[v.length - 1]),
-        likes: v.length >= 3 ? num(v[0]) : '', comments: v.length >= 3 ? num(v[1]) : '', caption: '',
-      });
+      fh.rows.set(code, fila(code, v));
     }
   };
 
@@ -119,12 +135,7 @@
 
   fh.status = () => [fh.phase, `rows=${fh.rows.size}`, fh.progress || '', fh.err || '',
     fh.warn.length ? `avisos=${fh.warn.length}: ${fh.warn.slice(0, 3).join(' | ')}` : ''].filter(Boolean).join(' ');
-  fh.csv = () => {
-    const q = s => `"${safe(String(s)).replace(/"/g, '""')}"`;
-    const rows = [...fh.rows.values()].sort((a, b) => a.posted.localeCompare(b.posted));
-    return ['code,posted,views,likes,comments,caption',
-      ...rows.map(r => [r.code, r.posted, r.views, r.likes, r.comments, q(r.caption)].join(','))].join('\n');
-  };
+  fh.csv = () => toCsv(fh.rows.values());
   fh.show = () => {
     const pre = document.createElement('pre');
     pre.textContent = fh.csv();

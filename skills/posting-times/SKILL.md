@@ -17,6 +17,7 @@ afternoon (13–16 h: 1.58, n=11).
 
 - Claude Code with **Claude in Chrome** (to read the profile in the user's browser).
 - Python 3.8+ (standard library only) for the analysis.
+- Node.js 18+ only to run the collector's tests (not needed to use the skill).
 
 ## The method (why it is built this way)
 
@@ -75,7 +76,8 @@ afternoon (13–16 h: 1.58, n=11).
    - `--out` is always written: with too few reels it says «No hay señal suficiente»; if no row has the
      metric at all (e.g. a `saves` column never filled), it holds that error and the script exits 1.
    - Try it on [`ejemplo.csv`](ejemplo.csv) (synthetic data): `python3 <skill-dir>/analiza.py <skill-dir>/ejemplo.csv`.
-   - Tests: `python3 -m unittest discover -s <skill-dir> -b`.
+   - Tests: `python3 -m unittest discover -s <skill-dir> -b` (analysis) and
+     `node --test <skill-dir>/test_recoger.js` (the collector's parsing and CSV, outside the browser).
 5. **Report to the user, in their language:** posts per day and the usual hours; then order in the day, gap
    since the previous reel, hour band, weekday and type, each against 1.00; then «Tipo × franja» to say which
    type does best at which hour. End with what to do on THEIR account and what the data cannot say.
