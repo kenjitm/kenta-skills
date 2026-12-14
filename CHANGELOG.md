@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 (2026-12-14)
+
+- New skill `reference-accounts`: finds ~5 viral Instagram accounts on the user's topic, reads ~36 reels of each
+  in Chrome (`recoger.js`, the web's media endpoint: plays, length, full caption, paid, owner; one request every
+  ~0.7 s) and pools hook and caption patterns into a Markdown draft (`resume.py`: rel = views ÷ the account's
+  median, viral ≥ 3×; paid, collaboration, recent and no-view reels listed apart). The agent then looks at the
+  first seconds of the top reels and writes the report with strategies and topic ideas.
+  - CSVs from `posting-times` work too (the account comes from the file name).
+  - Tests: 17 Python (`unittest`) and 6 for the collector's pure helpers (`node --test`); synthetic
+    `ejemplo.csv`.
+- `posting-times`: the note about Instagram's internal APIs now says the collector does not need them, instead of
+  forbidding them.
+
 ## 0.4.1 (2026-12-12)
 
 - `posting-times`, after a second review:

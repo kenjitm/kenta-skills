@@ -11,6 +11,7 @@ Built for real work, checked with data, and written to say «not enough signal»
 | Skill | What it does | Needs |
 |---|---|---|
 | [`posting-times`](skills/posting-times/SKILL.md) | How often and at what hours an Instagram account posts, and how each reel performs by hour, order in the day, gap since the previous reel, weekday and content type | Claude in Chrome, Python 3.8+ |
+| [`reference-accounts`](skills/reference-accounts/SKILL.md) | Finds ~5 viral Instagram accounts on your topic, reads ~36 reels of each (plays, length, full caption, paid or not), pools hook and caption patterns, and guides a report with strategies and topic ideas | Claude in Chrome, Python 3.8+ |
 | [`migration-safety`](skills/migration-safety/SKILL.md) | Six checks that make a database migration work on every database it will run on (clean databases, other branches, production), and how to prove it on a clean database | Any migration tool; instructions only |
 | [`decision-timeout`](skills/decision-timeout/SKILL.md) | Lets an agent work unattended overnight: it asks in the session, notifies your phone after 10 minutes, then has an independent reviewer check the option; irreversible actions wait for you, enforced by a command guard (git, databases, email, HTTP writes, protected files) and deny rules. Local per-project extensions add checks of their own | Claude Code CLI with Remote Control, macOS, Python 3.9+ at `/usr/bin/python3`, git |
 
@@ -62,6 +63,10 @@ skills/<name>/
 
 - `posting-times` reads only what the Instagram web already shows to the person using it, at a human pace
   (about one page per second), for their own analysis. It never likes, follows, comments or logs in.
+- `reference-accounts` reads the same per-reel data the Instagram web loads when you open a reel (its internal
+  media endpoint), one reel every ~0.7 s, with your own session, for your own analysis. It never likes, follows,
+  comments or logs in. Instagram may change or close that endpoint; the skill then stops and points to
+  `posting-times`.
 - `decision-timeout`'s guard catches an agent's mistakes; it is not a sandbox. Code that other interpreters run and
   programs the agent writes are out of its reach: read «Outside the guard's reach» in its `SKILL.md` before leaving
   an agent alone with anything you cannot undo.
